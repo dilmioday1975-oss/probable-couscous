@@ -597,4 +597,145 @@ os.makedirs(dex3, exist_ok=True)
 with open(f"{dex3}/PackSearch.smali", "w", encoding="utf-8") as f:
     f.write(watcher)
 
+# ---- ترتيب الرئيسية: شريط علوي، شعار، بحث، قائمة، ثم ثلاثة أقسام في صف ----
+open(f"{root}/res/drawable/odey_chip.xml", "w", encoding="utf-8").write(
+    f'<shape xmlns:android="{A}"><solid android:color="#e6171522"/><corners android:radius="14dp"/></shape>')
+t = ET.parse(f"{root}/res/layout-port/activity_home_new.xml")
+r = t.getroot()
+btn = next(e for e in r if e.tag.endswith("PackSearch"))
+edt = next(e for e in r if e.get(f"{{{A}}}tag") == "odey_search")
+corner = parent_of(t, find(t, "lnr_4"))
+bar = ET.Element("LinearLayout", {f"{{{A}}}id": "@+id/odey_bar"})
+box(bar, "0dp", "@dimen/_40sdp", Top_toTopOf="parent", **FULL)
+put(bar, {"orientation": "horizontal", "gravity": "center_vertical", "layout_marginTop": "@dimen/_28sdp",
+          "layout_marginStart": "@dimen/_12sdp", "layout_marginEnd": "@dimen/_12sdp"})
+r.remove(btn)
+r.insert(len(r) - 1, bar)
+box(btn, "wrap_content", "match_parent")
+put(btn, {"background": "@drawable/odey_tile", "layout_marginTop": "0dp", "layout_marginStart": "0dp",
+          "elevation": "0dp", "paddingStart": "@dimen/_16sdp", "paddingEnd": "@dimen/_16sdp"})
+bar.append(btn)
+ET.SubElement(bar, "View", {f"{{{A}}}layout_width": "0dp", f"{{{A}}}layout_height": "1dp",
+                            f"{{{A}}}layout_weight": "1"})
+for i in (4, 5):
+    item = find(t, f"lnr_{i}")
+    corner.remove(item)
+    bar.append(item)
+    put(item, {"layout_width": "@dimen/_50sdp", "layout_height": "match_parent", "gravity": "center",
+               "background": "@drawable/odey_chip", "layout_marginStart": "@dimen/_6sdp",
+               "layout_marginEnd": "0dp"})
+    put(find(t, f"menu_{i}"), {"layout_width": "@dimen/_20sdp", "layout_height": "@dimen/_20sdp"})
+r.remove(corner)
+# الساعة في وسط الشريط العلوي حتى لا تغطي الأزرار، والتاريخ مخفي
+box(find(t, "view_c_time"), "wrap_content", "wrap_content", Top_toTopOf="@id/odey_bar",
+    Bottom_toBottomOf="@id/odey_bar", **FULL)
+put(find(t, "view_c_time"), {"layout_margin": "0dp"})
+put(find(t, "lbl_current_day"), {"layout_width": "0dp", "layout_height": "0dp"})
+
+box(find(t, "img_app_logo"), "0dp", "@dimen/_60sdp", Top_toBottomOf="@id/odey_bar", **FULL)
+put(find(t, "img_app_logo"), {"layout_marginTop": "@dimen/_8sdp", "scaleType": "fitCenter"})
+edt.set(f"{{{A}}}id", "@+id/odey_query")
+box(edt, "0dp", "@dimen/_36sdp", Top_toBottomOf="@id/img_app_logo", **FULL)
+put(edt, {"layout_marginTop": "@dimen/_6sdp", "background": "@drawable/odey_chip", "elevation": "0dp"})
+rec = parent_of(t, parent_of(t, find(t, "menuRecyclerview")))
+box(rec, "0dp", "0dp", Top_toBottomOf="@id/odey_query", Bottom_toTopOf="@id/view_button", **FULL)
+
+row = parent_of(t, find(t, "lnr_1"))
+put(row, {"orientation": "horizontal", "paddingStart": "@dimen/_8sdp", "paddingEnd": "@dimen/_8sdp"})
+for i in (1, 2, 3):
+    put(find(t, f"lnr_{i}"), {"orientation": "vertical", "gravity": "center", "layout_width": "0dp",
+        "layout_weight": "1", "layout_height": "@dimen/_58sdp", "background": "@drawable/odey_chip",
+        "layout_marginStart": "@dimen/_4sdp", "layout_marginEnd": "@dimen/_4sdp",
+        "layout_marginBottom": "0dp"})
+    put(find(t, f"menu_{i}"), {"layout_width": "@dimen/_28sdp", "layout_height": "@dimen/_28sdp"})
+    put(find(t, f"menu_lbl_{i}"), {"layout_marginStart": "0dp", "layout_gravity": "center",
+                                   "textSize": "@dimen/_10ssp"})
+save(t, "activity_home_new")
+
+# ---- الإعدادات: أيقونة ترس صغيرة بدون نص ----
+open(f"{root}/res/drawable/odey_gear.xml", "w", encoding="utf-8").write(
+    f'<vector xmlns:android="{A}" android:width="24dp" android:height="24dp" '
+    'android:viewportWidth="24" android:viewportHeight="24"><path android:fillColor="#ffffffff" android:pathData="'
+    'M19.14,12.94c0.04,-0.3 0.06,-0.61 0.06,-0.94s-0.02,-0.64 -0.07,-0.94l2.03,-1.58c0.18,-0.14 0.23,-0.41 '
+    '0.12,-0.61l-1.92,-3.32c-0.12,-0.22 -0.37,-0.29 -0.59,-0.22l-2.39,0.96c-0.5,-0.38 -1.03,-0.7 -1.62,-0.94'
+    'L14.4,2.81C14.36,2.57 14.16,2.4 13.92,2.4h-3.84c-0.24,0 -0.43,0.17 -0.47,0.41L9.25,5.35C8.66,5.59 8.12,5.92 '
+    '7.63,6.29L5.24,5.33c-0.22,-0.08 -0.47,0 -0.59,0.22L2.74,8.87C2.62,9.08 2.66,9.34 2.86,9.48l2.03,1.58'
+    'C4.84,11.36 4.8,11.69 4.8,12s0.02,0.64 0.07,0.94l-2.03,1.58c-0.18,0.14 -0.23,0.41 -0.12,0.61l1.92,3.32'
+    'c0.12,0.22 0.37,0.29 0.59,0.22l2.39,-0.96c0.5,0.38 1.03,0.7 1.62,0.94l0.36,2.54c0.05,0.24 0.24,0.41 '
+    '0.48,0.41h3.84c0.24,0 0.44,-0.17 0.47,-0.41l0.36,-2.54c0.59,-0.24 1.13,-0.56 1.62,-0.94l2.39,0.96'
+    'c0.22,0.08 0.47,0 0.59,-0.22l1.92,-3.32c0.12,-0.22 0.07,-0.47 -0.12,-0.61L19.14,12.94zM12,15.6'
+    'c-1.98,0 -3.6,-1.62 -3.6,-3.6s1.62,-3.6 3.6,-3.6s3.6,1.62 3.6,3.6S13.98,15.6 12,15.6z"/></vector>')
+t = ET.parse(f"{root}/res/layout-port/activity_home_new.xml")
+put(find(t, "lnr_5"), {"layout_width": "@dimen/_34sdp"})
+# foreground يبقى ظاهراً حتى لو غيّر التطبيق صورة الزر من الكود
+put(find(t, "menu_5"), {"layout_width": "@dimen/_22sdp", "layout_height": "@dimen/_22sdp",
+                        "imageAlpha": "0", "foreground": "@drawable/odey_gear"})
+put(find(t, "menu_lbl_5"), {"layout_width": "0dp", "layout_height": "0dp"})
+save(t, "activity_home_new")
+
+# ---- حذف دليل البرامج (الزر الرابع) ----
+t = ET.parse(f"{root}/res/layout-port/activity_home_new.xml")
+put(find(t, "lnr_4"), {"visibility": "gone"})
+save(t, "activity_home_new")
+
+# ---- زر جانبي: فتح القناة في مشغل من الهاتف ----
+t = ET.parse(f"{root}/res/layout-port/activity_live_tv_new.xml")
+put(ET.SubElement(find(t, "view_player"), "com.beastmulti.legacystb.ExtPlayer"), {
+    "layout_width": "@dimen/_34sdp", "layout_height": "@dimen/_34sdp", "layout_gravity": "end|center_vertical",
+    "layout_marginEnd": "@dimen/_6sdp", "text": "⧉", "textSize": "@dimen/_16ssp", "textColor": "#ffffffff",
+    "gravity": "center", "background": "@drawable/odey_tile", "contentDescription": "اختيار المشغل",
+    "clickable": "true", "focusable": "true", "elevation": "8dp"})
+save(t, "activity_live_tv_new")
+
+with open(f"{root}/smali_classes3/com/beastmulti/legacystb/ExtPlayer.smali", "w", encoding="utf-8") as f:
+    f.write("""
+.class public Lcom/beastmulti/legacystb/ExtPlayer;
+.super Landroid/widget/TextView;
+.implements Landroid/view/View$OnClickListener;
+
+.method public constructor <init>(Landroid/content/Context;Landroid/util/AttributeSet;)V
+    .locals 0
+    invoke-direct {p0, p1, p2}, Landroid/widget/TextView;-><init>(Landroid/content/Context;Landroid/util/AttributeSet;)V
+    invoke-virtual {p0, p0}, Landroid/view/View;->setOnClickListener(Landroid/view/View$OnClickListener;)V
+    return-void
+.end method
+
+.method public onClick(Landroid/view/View;)V
+    .locals 5
+    invoke-virtual {p0}, Landroid/view/View;->getContext()Landroid/content/Context;
+    move-result-object v0
+    :try_start
+    invoke-virtual {v0}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
+    move-result-object v1
+    const-string v2, "contentUri"
+    invoke-virtual {v1, v2}, Ljava/lang/Class;->getDeclaredField(Ljava/lang/String;)Ljava/lang/reflect/Field;
+    move-result-object v1
+    const/4 v2, 0x1
+    invoke-virtual {v1, v2}, Ljava/lang/reflect/Field;->setAccessible(Z)V
+    invoke-virtual {v1, v0}, Ljava/lang/reflect/Field;->get(Ljava/lang/Object;)Ljava/lang/Object;
+    move-result-object v1
+    if-eqz v1, :done
+    invoke-virtual {v1}, Ljava/lang/Object;->toString()Ljava/lang/String;
+    move-result-object v1
+    invoke-virtual {v1}, Ljava/lang/String;->length()I
+    move-result v2
+    if-eqz v2, :done
+    invoke-static {v1}, Landroid/net/Uri;->parse(Ljava/lang/String;)Landroid/net/Uri;
+    move-result-object v1
+    new-instance v2, Landroid/content/Intent;
+    const-string v3, "android.intent.action.VIEW"
+    invoke-direct {v2, v3}, Landroid/content/Intent;-><init>(Ljava/lang/String;)V
+    const-string v3, "video/*"
+    invoke-virtual {v2, v1, v3}, Landroid/content/Intent;->setDataAndType(Landroid/net/Uri;Ljava/lang/String;)Landroid/content/Intent;
+    const-string v3, "اختر المشغل"
+    invoke-static {v2, v3}, Landroid/content/Intent;->createChooser(Landroid/content/Intent;Ljava/lang/CharSequence;)Landroid/content/Intent;
+    move-result-object v2
+    invoke-virtual {v0, v2}, Landroid/content/Context;->startActivity(Landroid/content/Intent;)V
+    :try_end
+    .catch Ljava/lang/Exception; {:try_start .. :try_end} :done
+    :done
+    return-void
+.end method
+""")
+
 print("phone layout: OK")
