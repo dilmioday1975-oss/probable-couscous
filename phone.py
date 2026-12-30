@@ -388,17 +388,17 @@ corner = ET.Element("LinearLayout")
 box(corner, "wrap_content", "wrap_content", Top_toTopOf="parent", End_toEndOf="parent")
 put(corner, {"orientation": "horizontal", "elevation": "6dp",
              "layout_marginTop": "@dimen/_8sdp", "layout_marginEnd": "@dimen/_8sdp"})
+r = t.getroot()
+r.insert(len(r) - 1, corner)
 for i in (4, 5):
     item = find(t, f"lnr_{i}")
     parent_of(t, item).remove(item)
+    corner.append(item)
     put(item, {"orientation": "vertical", "gravity": "center", "layout_width": "@dimen/_48sdp",
                "layout_height": "wrap_content", "layout_marginBottom": "0dp"})
     put(find(t, f"menu_{i}"), {"layout_width": "@dimen/_28sdp", "layout_height": "@dimen/_28sdp"})
     put(find(t, f"menu_lbl_{i}"), {"layout_marginStart": "0dp", "textSize": "@dimen/_8ssp",
                                    "layout_gravity": "center"})
-    corner.append(item)
-r = t.getroot()
-r.insert(len(r) - 1, corner)
 save(t, "activity_home_new")
 
 # ---- ملء الشاشة حتى منطقة الكاميرا (النوتش) ----
@@ -456,7 +456,7 @@ for el in (btn, edt):
     r.insert(len(r) - 1, el)
 save(t, "activity_home_new")
 
-with open(act, "a", encoding="utf-8") as f:
+with open(home, "a", encoding="utf-8") as f:
     f.write("""
 .method public openSearch(Landroid/view/View;)V
     .locals 4
