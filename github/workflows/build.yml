@@ -19,6 +19,7 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      # ملف واحد للحالتين: أجزاء أصلية (تُعدَّل وتُوقَّع) أو أجزاء جاهزة (تُجمَع فقط)
       - name: Build
         run: |
           cat app.apk.part0 app.apk.part1 > input.apk
