@@ -129,7 +129,8 @@ for cls in ("movie/MoviesActivity", "series/SeriesActivity", "catchup/CatchUpFra
         spans += c
 assert spans, "لم يتم العثور على شبكة الأفلام"
 home = glob.glob(f"{root}/smali*/com/beastmulti/legacystb/initialization/HomeActivityNew.smali")[0]
-with open(os.path.join(os.path.dirname(os.path.dirname(home)), "Phone.smali"), "w", encoding="utf-8") as f:
+os.makedirs(f"{root}/smali_classes3/com/beastmulti/legacystb", exist_ok=True)
+with open(f"{root}/smali_classes3/com/beastmulti/legacystb/Phone.smali", "w", encoding="utf-8") as f:
     f.write(f""".class public {P}
 .super Ljava/lang/Object;
 
@@ -331,7 +332,7 @@ for cls in ("livetv/LiveTvActivity", "catchup/CatchupDetail"):
             turned.append(cls.split("/")[-1])
 assert turned, "لم يتم العثور على ملء الشاشة"
 
-with open(os.path.join(os.path.dirname(os.path.dirname(home)), "Phone.smali"), "a", encoding="utf-8") as f:
+with open(f"{root}/smali_classes3/com/beastmulti/legacystb/Phone.smali", "a", encoding="utf-8") as f:
     f.write("""
 .method public static rotate(Landroid/app/Activity;Z)V
     .locals 1
@@ -439,12 +440,12 @@ save(t, "activity_home_new")
 S = "Lcom/beastmulti/legacystb/PackSearch;"
 t = ET.parse(f"{root}/res/layout-port/activity_home_new.xml")
 r = t.getroot()
-btn = ET.Element("TextView")
+btn = ET.Element("com.beastmulti.legacystb.PackSearch")
 box(btn, "wrap_content", "@dimen/_30sdp", Top_toTopOf="parent", Start_toStartOf="parent")
 put(btn, {"text": "🔍 بحث", "textColor": "#ffffffff", "textSize": "@dimen/_12ssp", "gravity": "center",
           "background": "@drawable/odey_tile", "paddingStart": "@dimen/_12sdp", "paddingEnd": "@dimen/_12sdp",
           "layout_marginTop": "@dimen/_32sdp", "layout_marginStart": "@dimen/_10sdp", "elevation": "8dp",
-          "onClick": "openSearch", "clickable": "true", "focusable": "true"})
+          "clickable": "true", "focusable": "true"})
 edt = ET.Element("EditText")
 box(edt, "0dp", "@dimen/_36sdp", Top_toTopOf="parent", **FULL)
 put(edt, {"tag": "odey_search", "visibility": "gone", "hint": "ابحث عن الباك", "singleLine": "true",
@@ -455,51 +456,6 @@ put(edt, {"tag": "odey_search", "visibility": "gone", "hint": "ابحث عن ا�
 for el in (btn, edt):
     r.insert(len(r) - 1, el)
 save(t, "activity_home_new")
-
-with open(home, "a", encoding="utf-8") as f:
-    f.write("""
-.method public openSearch(Landroid/view/View;)V
-    .locals 4
-    invoke-virtual {p0}, Landroid/app/Activity;->getWindow()Landroid/view/Window;
-    move-result-object v0
-    invoke-virtual {v0}, Landroid/view/Window;->getDecorView()Landroid/view/View;
-    move-result-object v0
-    const-string v1, "odey_search"
-    invoke-virtual {v0, v1}, Landroid/view/View;->findViewWithTag(Ljava/lang/Object;)Landroid/view/View;
-    move-result-object v0
-    check-cast v0, Landroid/widget/EditText;
-    if-eqz v0, :end
-    invoke-virtual {v0}, Landroid/view/View;->getVisibility()I
-    move-result v1
-    if-nez v1, :show
-    const-string v1, ""
-    invoke-virtual {v0, v1}, Landroid/widget/EditText;->setText(Ljava/lang/CharSequence;)V
-    const/16 v1, 0x8
-    invoke-virtual {v0, v1}, Landroid/view/View;->setVisibility(I)V
-    return-void
-    :show
-    const/4 v1, 0x0
-    invoke-virtual {v0, v1}, Landroid/view/View;->setVisibility(I)V
-    invoke-virtual {v0}, Landroid/view/View;->getContentDescription()Ljava/lang/CharSequence;
-    move-result-object v2
-    if-nez v2, :focus
-    new-instance v2, """ + S + """
-    invoke-direct {v2, p0}, """ + S + """-><init>(Landroid/app/Activity;)V
-    invoke-virtual {v0, v2}, Landroid/widget/TextView;->addTextChangedListener(Landroid/text/TextWatcher;)V
-    const-string v2, "search"
-    invoke-virtual {v0, v2}, Landroid/view/View;->setContentDescription(Ljava/lang/CharSequence;)V
-    :focus
-    invoke-virtual {v0}, Landroid/view/View;->requestFocus()Z
-    const-string v2, "input_method"
-    invoke-virtual {p0, v2}, Landroid/app/Activity;->getSystemService(Ljava/lang/String;)Ljava/lang/Object;
-    move-result-object v2
-    check-cast v2, Landroid/view/inputmethod/InputMethodManager;
-    const/4 v3, 0x1
-    invoke-virtual {v2, v0, v3}, Landroid/view/inputmethod/InputMethodManager;->showSoftInput(Landroid/view/View;I)Z
-    :end
-    return-void
-.end method
-""")
 
 def find_id(reg, name):
     return f"""
@@ -512,15 +468,55 @@ def find_id(reg, name):
 """
 
 watcher = f""".class public {S}
-.super Ljava/lang/Object;
+.super Landroid/widget/TextView;
+.implements Landroid/view/View$OnClickListener;
 .implements Landroid/text/TextWatcher;
 
-.field private final a:Landroid/app/Activity;
+.field private ready:Z
 
-.method public constructor <init>(Landroid/app/Activity;)V
+.method public constructor <init>(Landroid/content/Context;Landroid/util/AttributeSet;)V
     .locals 0
-    invoke-direct {{p0}}, Ljava/lang/Object;-><init>()V
-    iput-object p1, p0, {S}->a:Landroid/app/Activity;
+    invoke-direct {{p0, p1, p2}}, Landroid/widget/TextView;-><init>(Landroid/content/Context;Landroid/util/AttributeSet;)V
+    invoke-virtual {{p0, p0}}, Landroid/view/View;->setOnClickListener(Landroid/view/View$OnClickListener;)V
+    return-void
+.end method
+
+.method public onClick(Landroid/view/View;)V
+    .locals 4
+    invoke-virtual {{p0}}, Landroid/view/View;->getRootView()Landroid/view/View;
+    move-result-object v0
+    const-string v1, "odey_search"
+    invoke-virtual {{v0, v1}}, Landroid/view/View;->findViewWithTag(Ljava/lang/Object;)Landroid/view/View;
+    move-result-object v0
+    check-cast v0, Landroid/widget/EditText;
+    if-eqz v0, :end
+    invoke-virtual {{v0}}, Landroid/view/View;->getVisibility()I
+    move-result v1
+    if-nez v1, :show
+    const-string v1, ""
+    invoke-virtual {{v0, v1}}, Landroid/widget/EditText;->setText(Ljava/lang/CharSequence;)V
+    const/16 v1, 0x8
+    invoke-virtual {{v0, v1}}, Landroid/view/View;->setVisibility(I)V
+    return-void
+    :show
+    const/4 v1, 0x0
+    invoke-virtual {{v0, v1}}, Landroid/view/View;->setVisibility(I)V
+    iget-boolean v1, p0, {S}->ready:Z
+    if-nez v1, :focus
+    invoke-virtual {{v0, p0}}, Landroid/widget/TextView;->addTextChangedListener(Landroid/text/TextWatcher;)V
+    const/4 v1, 0x1
+    iput-boolean v1, p0, {S}->ready:Z
+    :focus
+    invoke-virtual {{v0}}, Landroid/view/View;->requestFocus()Z
+    invoke-virtual {{p0}}, Landroid/view/View;->getContext()Landroid/content/Context;
+    move-result-object v1
+    const-string v2, "input_method"
+    invoke-virtual {{v1, v2}}, Landroid/content/Context;->getSystemService(Ljava/lang/String;)Ljava/lang/Object;
+    move-result-object v2
+    check-cast v2, Landroid/view/inputmethod/InputMethodManager;
+    const/4 v3, 0x1
+    invoke-virtual {{v2, v0, v3}}, Landroid/view/inputmethod/InputMethodManager;->showSoftInput(Landroid/view/View;I)Z
+    :end
     return-void
 .end method
 
@@ -542,11 +538,14 @@ watcher = f""".class public {S}
     move-result-object v5
     invoke-virtual {{v5}}, Ljava/lang/String;->toLowerCase()Ljava/lang/String;
     move-result-object v5
-    iget-object v2, p0, {S}->a:Landroid/app/Activity;
+    invoke-virtual {{p0}}, Landroid/view/View;->getContext()Landroid/content/Context;
+    move-result-object v2
     invoke-virtual {{v2}}, Landroid/content/Context;->getResources()Landroid/content/res/Resources;
     move-result-object v3
 """ + find_id("v6", "menuRecyclerview") + find_id("v7", "title") + """
-    invoke-virtual {v2, v6}, Landroid/app/Activity;->findViewById(I)Landroid/view/View;
+    invoke-virtual {p0}, Landroid/view/View;->getRootView()Landroid/view/View;
+    move-result-object v0
+    invoke-virtual {v0, v6}, Landroid/view/View;->findViewById(I)Landroid/view/View;
     move-result-object v6
     check-cast v6, Landroid/view/ViewGroup;
     if-eqz v6, :end
@@ -593,7 +592,9 @@ watcher = f""".class public {S}
     return-void
 .end method
 """
-with open(os.path.join(os.path.dirname(os.path.dirname(home)), "PackSearch.smali"), "w", encoding="utf-8") as f:
+dex3 = f"{root}/smali_classes3/com/beastmulti/legacystb"
+os.makedirs(dex3, exist_ok=True)
+with open(f"{dex3}/PackSearch.smali", "w", encoding="utf-8") as f:
     f.write(watcher)
 
 print("phone layout: OK")
