@@ -354,4 +354,246 @@ for act in mt.getroot().iter("activity"):
 mt.write(mp, encoding="utf-8", xml_declaration=True)
 print(f"fullscreen rotation: {turned}")
 
+# ---- تنسيق الصورة: فيديو فوق، أزرار في الزاوية، وصفوف بنفسجية ----
+DARK = "#ff0b0912"
+open(f"{root}/res/drawable/odey_tile.xml", "w", encoding="utf-8").write(
+    f'<shape xmlns:android="{A}"><solid android:color="#ff4a12c8"/><corners android:radius="11dp"/></shape>')
+
+t = ET.parse(f"{root}/res/layout-port/activity_live_tv_new.xml")
+bg = find(t, "img_bg")
+bg.attrib.pop(f"{{{A}}}src", None)
+put(bg, {"background": DARK})
+box(find(t, "view_player"), "0dp", "0dp", DimensionRatio="16:9", Top_toTopOf="parent", **FULL)
+top = find(t, "view_top")                       # رجوع وبحث وساعة فوق الفيديو
+box(top, "0dp", "wrap_content", Top_toTopOf="parent", **FULL)
+put(top, {"elevation": "6dp", "background": "#66000000"})
+put(find(t, "lbl_title"), {"visibility": "invisible"})
+box(find(t, "view_epg_times"), "0dp", "@dimen/_44sdp", Bottom_toBottomOf="parent", **FULL)
+box(find(t, "view_recy"), "0dp", "0dp", Top_toBottomOf="@id/view_player",
+    Bottom_toTopOf="@id/view_epg_times", **FULL)
+save(t, "activity_live_tv_new")
+
+def row(t):
+    c = t.getroot()
+    put(c, {"layoutDirection": "rtl", "layout_marginTop": "5dp"},
+        {"cardBackgroundColor": "#ff171522", "cardCornerRadius": "12dp", "strokeWidth": "0dp"})
+    put(c[0], {"padding": "7dp"})
+    put(find(t, "img_play"), {"background": "@drawable/odey_tile", "padding": "8dp", "tint": "#ffffffff"})
+    put(find(t, "img_play_icon"), {"visibility": "visible", "tint": "#ffffffff"})
+edit("item_category", row)
+
+# الزران الرابع والخامس (الإعدادات وو) في الزاوية العلوية للرئيسية
+t = ET.parse(f"{root}/res/layout-port/activity_home_new.xml")
+corner = ET.Element("LinearLayout")
+box(corner, "wrap_content", "wrap_content", Top_toTopOf="parent", End_toEndOf="parent")
+put(corner, {"orientation": "horizontal", "elevation": "6dp",
+             "layout_marginTop": "@dimen/_8sdp", "layout_marginEnd": "@dimen/_8sdp"})
+for i in (4, 5):
+    item = find(t, f"lnr_{i}")
+    parent_of(t, item).remove(item)
+    put(item, {"orientation": "vertical", "gravity": "center", "layout_width": "@dimen/_48sdp",
+               "layout_height": "wrap_content", "layout_marginBottom": "0dp"})
+    put(find(t, f"menu_{i}"), {"layout_width": "@dimen/_28sdp", "layout_height": "@dimen/_28sdp"})
+    put(find(t, f"menu_lbl_{i}"), {"layout_marginStart": "0dp", "textSize": "@dimen/_8ssp",
+                                   "layout_gravity": "center"})
+    corner.append(item)
+r = t.getroot()
+r.insert(len(r) - 1, corner)
+save(t, "activity_home_new")
+
+# ---- ملء الشاشة حتى منطقة الكاميرا (النوتش) ----
+names = {el.get(f"{{{A}}}theme", "").split("/")[-1]
+         for el in ET.parse(mp).getroot().iter() if el.get(f"{{{A}}}theme", "").startswith("@style/")}
+ITEMS = {"android:windowFullscreen": "true", "android:windowLayoutInDisplayCutoutMode": "shortEdges"}
+base = {s.get("name"): s for s in ET.parse(f"{root}/res/values/styles.xml").getroot().findall("style")}
+v28 = f"{root}/res/values-v28/styles.xml"
+os.makedirs(os.path.dirname(v28), exist_ok=True)
+vt = ET.parse(v28) if os.path.exists(v28) else ET.ElementTree(ET.Element("resources"))
+have = {s.get("name") for s in vt.getroot().findall("style")}
+for n in sorted(names - have):
+    if n in base:
+        vt.getroot().append(ET.fromstring(ET.tostring(base[n])))
+done = 0
+for s in vt.getroot().findall("style"):
+    if s.get("name") not in names:
+        continue
+    for k, v in ITEMS.items():
+        item = next((i for i in s.findall("item") if i.get("name") == k), None)
+        if item is None:
+            item = ET.SubElement(s, "item", {"name": k})
+        item.text = v
+    done += 1
+assert done, "لم يتم العثور على ثيم التطبيق"
+vt.write(v28, encoding="utf-8", xml_declaration=True)
+print(f"cutout: {done}")
+
+# إنزال أزرار الأعلى حتى لا تغطيها الكاميرا
+t = ET.parse(f"{root}/res/layout-port/activity_live_tv_new.xml")
+put(find(t, "view_top"), {"paddingTop": "@dimen/_24sdp"})
+save(t, "activity_live_tv_new")
+t = ET.parse(f"{root}/res/layout-port/activity_home_new.xml")
+put(parent_of(t, find(t, "lnr_4")), {"layout_marginTop": "@dimen/_28sdp"})
+save(t, "activity_home_new")
+
+# ---- زر البحث عن الباك في الرئيسية ----
+S = "Lcom/beastmulti/legacystb/PackSearch;"
+t = ET.parse(f"{root}/res/layout-port/activity_home_new.xml")
+r = t.getroot()
+btn = ET.Element("TextView")
+box(btn, "wrap_content", "@dimen/_30sdp", Top_toTopOf="parent", Start_toStartOf="parent")
+put(btn, {"text": "🔍 بحث", "textColor": "#ffffffff", "textSize": "@dimen/_12ssp", "gravity": "center",
+          "background": "@drawable/odey_tile", "paddingStart": "@dimen/_12sdp", "paddingEnd": "@dimen/_12sdp",
+          "layout_marginTop": "@dimen/_32sdp", "layout_marginStart": "@dimen/_10sdp", "elevation": "8dp",
+          "onClick": "openSearch", "clickable": "true", "focusable": "true"})
+edt = ET.Element("EditText")
+box(edt, "0dp", "@dimen/_36sdp", Top_toTopOf="parent", **FULL)
+put(edt, {"tag": "odey_search", "visibility": "gone", "hint": "ابحث عن الباك", "singleLine": "true",
+          "imeOptions": "actionSearch", "textColor": "#ffffffff", "textColorHint": "#99ffffff",
+          "textSize": "@dimen/_13ssp", "background": "#f2171522", "gravity": "center",
+          "layout_marginTop": "@dimen/_80sdp", "layout_marginStart": "@dimen/_12sdp",
+          "layout_marginEnd": "@dimen/_12sdp", "elevation": "9dp"})
+for el in (btn, edt):
+    r.insert(len(r) - 1, el)
+save(t, "activity_home_new")
+
+with open(act, "a", encoding="utf-8") as f:
+    f.write("""
+.method public openSearch(Landroid/view/View;)V
+    .locals 4
+    invoke-virtual {p0}, Landroid/app/Activity;->getWindow()Landroid/view/Window;
+    move-result-object v0
+    invoke-virtual {v0}, Landroid/view/Window;->getDecorView()Landroid/view/View;
+    move-result-object v0
+    const-string v1, "odey_search"
+    invoke-virtual {v0, v1}, Landroid/view/View;->findViewWithTag(Ljava/lang/Object;)Landroid/view/View;
+    move-result-object v0
+    check-cast v0, Landroid/widget/EditText;
+    if-eqz v0, :end
+    invoke-virtual {v0}, Landroid/view/View;->getVisibility()I
+    move-result v1
+    if-nez v1, :show
+    const-string v1, ""
+    invoke-virtual {v0, v1}, Landroid/widget/EditText;->setText(Ljava/lang/CharSequence;)V
+    const/16 v1, 0x8
+    invoke-virtual {v0, v1}, Landroid/view/View;->setVisibility(I)V
+    return-void
+    :show
+    const/4 v1, 0x0
+    invoke-virtual {v0, v1}, Landroid/view/View;->setVisibility(I)V
+    invoke-virtual {v0}, Landroid/view/View;->getContentDescription()Ljava/lang/CharSequence;
+    move-result-object v2
+    if-nez v2, :focus
+    new-instance v2, """ + S + """
+    invoke-direct {v2, p0}, """ + S + """-><init>(Landroid/app/Activity;)V
+    invoke-virtual {v0, v2}, Landroid/widget/TextView;->addTextChangedListener(Landroid/text/TextWatcher;)V
+    const-string v2, "search"
+    invoke-virtual {v0, v2}, Landroid/view/View;->setContentDescription(Ljava/lang/CharSequence;)V
+    :focus
+    invoke-virtual {v0}, Landroid/view/View;->requestFocus()Z
+    const-string v2, "input_method"
+    invoke-virtual {p0, v2}, Landroid/app/Activity;->getSystemService(Ljava/lang/String;)Ljava/lang/Object;
+    move-result-object v2
+    check-cast v2, Landroid/view/inputmethod/InputMethodManager;
+    const/4 v3, 0x1
+    invoke-virtual {v2, v0, v3}, Landroid/view/inputmethod/InputMethodManager;->showSoftInput(Landroid/view/View;I)Z
+    :end
+    return-void
+.end method
+""")
+
+def find_id(reg, name):
+    return f"""
+    const-string v0, "{name}"
+    const-string v1, "id"
+    invoke-virtual {{v2}}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
+    move-result-object v4
+    invoke-virtual {{v3, v0, v1, v4}}, Landroid/content/res/Resources;->getIdentifier(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I
+    move-result {reg}
+"""
+
+watcher = f""".class public {S}
+.super Ljava/lang/Object;
+.implements Landroid/text/TextWatcher;
+
+.field private final a:Landroid/app/Activity;
+
+.method public constructor <init>(Landroid/app/Activity;)V
+    .locals 0
+    invoke-direct {{p0}}, Ljava/lang/Object;-><init>()V
+    iput-object p1, p0, {S}->a:Landroid/app/Activity;
+    return-void
+.end method
+
+.method public beforeTextChanged(Ljava/lang/CharSequence;III)V
+    .locals 0
+    return-void
+.end method
+
+.method public onTextChanged(Ljava/lang/CharSequence;III)V
+    .locals 0
+    return-void
+.end method
+
+.method public afterTextChanged(Landroid/text/Editable;)V
+    .locals 12
+    invoke-virtual {{p1}}, Ljava/lang/Object;->toString()Ljava/lang/String;
+    move-result-object v5
+    invoke-virtual {{v5}}, Ljava/lang/String;->trim()Ljava/lang/String;
+    move-result-object v5
+    invoke-virtual {{v5}}, Ljava/lang/String;->toLowerCase()Ljava/lang/String;
+    move-result-object v5
+    iget-object v2, p0, {S}->a:Landroid/app/Activity;
+    invoke-virtual {{v2}}, Landroid/content/Context;->getResources()Landroid/content/res/Resources;
+    move-result-object v3
+""" + find_id("v6", "menuRecyclerview") + find_id("v7", "title") + """
+    invoke-virtual {v2, v6}, Landroid/app/Activity;->findViewById(I)Landroid/view/View;
+    move-result-object v6
+    check-cast v6, Landroid/view/ViewGroup;
+    if-eqz v6, :end
+    const/4 v8, 0x0
+    :loop
+    invoke-virtual {v6}, Landroid/view/ViewGroup;->getChildCount()I
+    move-result v0
+    if-ge v8, v0, :end
+    invoke-virtual {v6, v8}, Landroid/view/ViewGroup;->getChildAt(I)Landroid/view/View;
+    move-result-object v9
+    invoke-virtual {v9, v7}, Landroid/view/View;->findViewById(I)Landroid/view/View;
+    move-result-object v0
+    if-eqz v0, :next
+    check-cast v0, Landroid/widget/TextView;
+    invoke-virtual {v0}, Landroid/widget/TextView;->getText()Ljava/lang/CharSequence;
+    move-result-object v0
+    invoke-virtual {v0}, Ljava/lang/Object;->toString()Ljava/lang/String;
+    move-result-object v0
+    invoke-virtual {v0}, Ljava/lang/String;->toLowerCase()Ljava/lang/String;
+    move-result-object v0
+    invoke-virtual {v0, v5}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
+    move-result v0
+    const/4 v1, -0x2
+    const/4 v10, 0x0
+    if-nez v0, :apply
+    const/4 v1, 0x0
+    const/16 v10, 0x8
+    :apply
+    invoke-virtual {v9, v10}, Landroid/view/View;->setVisibility(I)V
+    invoke-virtual {v9}, Landroid/view/View;->getLayoutParams()Landroid/view/ViewGroup$LayoutParams;
+    move-result-object v11
+    check-cast v11, Landroid/view/ViewGroup$MarginLayoutParams;
+    iput v1, v11, Landroid/view/ViewGroup$LayoutParams;->height:I
+    const/4 v4, 0x0
+    if-eqz v0, :margin
+    const/16 v4, 0xc
+    :margin
+    iput v4, v11, Landroid/view/ViewGroup$MarginLayoutParams;->topMargin:I
+    invoke-virtual {v9, v11}, Landroid/view/View;->setLayoutParams(Landroid/view/ViewGroup$LayoutParams;)V
+    :next
+    add-int/lit8 v8, v8, 0x1
+    goto :loop
+    :end
+    return-void
+.end method
+"""
+with open(os.path.join(os.path.dirname(os.path.dirname(home)), "PackSearch.smali"), "w", encoding="utf-8") as f:
+    f.write(watcher)
+
 print("phone layout: OK")
